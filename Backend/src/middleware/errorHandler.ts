@@ -1,4 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
+import multer from "multer";
+import { env } from "../config/env";
 import { AppError } from "../utils/errors";
 import { logger } from "../utils/logger";
 
@@ -16,6 +18,17 @@ export function errorHandler(
     res
       .status(err.statusCode)
       .json({ error: { message: err.message, details: err.details } });
+    return;
+  }
+
+  if (err instanceof multer.MulterError) {
+    if (err.code === "LIMIT_FILE_SIZE") {
+      res.status(413).json({
+        error: { message: `File is too large (max ${env.MAX_UPLOAD_MB} MB)` },
+      });
+      return;
+    }
+    res.status(400).json({ error: { message: err.message } });
     return;
   }
 
